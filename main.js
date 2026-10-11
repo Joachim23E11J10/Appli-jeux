@@ -1,6 +1,7 @@
-const { app, BrowserWindow, ipcMain } = require("electron");
+const { app, BrowserWindow, ipcMain, dialog } = require("electron");
 const path = require("path");
 const jeux = require("./src/jeux");
+const licence = require("./src/licence");
 
 function creerFenetre() {
   const fenetre = new BrowserWindow({
@@ -17,6 +18,21 @@ function creerFenetre() {
 }
 
 ipcMain.handle("jeux:lister", () => jeux.listerJeux());
+ipcMain.handle("jeux:lancer", (e, id) => jeux.lancerJeu(String(id)));
+ipcMain.handle("jeux:ajouter", async (e) => {
+  const fenetre = BrowserWindow.fromWebContents(e.sender);
+  const choix = await dialog.showOpenDialog(fenetre, {
+    title: "Choisissez le dossier du jeu",
+    properties: ["openDirectory"],
+  });
+  if (choix.canceled) return { ok: false, annule: true };
+  return jeux.installerJeu(choix.filePaths[0]);
+});
+
+ipcMain.handle("licence:id", () => licence.idPCAffichage());
+ipcMain.handle("licence:activer", (e, code) =>
+  licence.activer(String(code), jeux.listerJeux().map((j) => j.id))
+);
 
 app.whenReady().then(creerFenetre);
 

@@ -1,11 +1,9 @@
 const ecrans = ["accueil", "bibliotheque", "licence", "blocage"];
 
 function afficherEcran(nom) {
-  // Montre l'écran demandé, cache les autres
   for (const e of ecrans) {
     document.getElementById("ecran-" + e).classList.toggle("d-none", e !== nom);
   }
-  // Met en vert l'icône du menu correspondant
   for (const bouton of document.querySelectorAll("nav [data-ecran]")) {
     const actif = bouton.dataset.ecran === nom;
     bouton.classList.toggle("btn-success", actif);
@@ -14,51 +12,129 @@ function afficherEcran(nom) {
   }
 }
 
-// Tous les boutons qui ont data-ecran="..." changent d'écran au clic
 for (const bouton of document.querySelectorAll("[data-ecran]")) {
   bouton.addEventListener("click", () => afficherEcran(bouton.dataset.ecran));
 }
 
-// Écrit "Actif" (vert) ou "Expiré" (rouge) dans un badge
-function appliquerEtat(badge, jeu) {
-  badge.textContent = jeu.expire ? "Licence expirée" : "Licence active";
-  badge.classList.add(jeu.expire ? "text-bg-danger" : "text-bg-success");
+function dateFr(texte) {
+  return new Date(texte).toLocaleDateString("fr-FR");
 }
 
-function lancer(jeu) {
-  if (jeu.expire) {
+function appliquerEtat(badge, jeu) {
+  badge.classList.remove("text-bg-success", "text-bg-danger");
+  if (jeu.licence.valide) {
+    badge.textContent = "Actif · " + jeu.licence.joursRestants + " j";
+    badge.classList.add("text-bg-success");
+  } else {
+    badge.textContent = "Licence expirée";
+    badge.classList.add("text-bg-danger");
+  }
+}
+
+async function lancer(jeu) {
+  if (!jeu.licence.valide) {
     document.getElementById("nom-bloque").textContent = jeu.nom;
     afficherEcran("blocage");
-  } else {
-    console.log("Lancement de", jeu.nom, "(pas encore codé)");
+    return;
   }
+  const resultat = await window.api.lancerJeu(jeu.id);
+  if (!resultat.ok) alert(resultat.message);
 }
 
 async function afficherJeux() {
   const jeux = await window.api.listerJeux();
+  const liste = document.getElementById("liste");
+  const listeLicence = document.getElementById("licence-liste");
+  const modele = document.getElementById("modele-jeu");
+  liste.innerHTML = "";
+  listeLicence.innerHTML = "";
 
-  if (jeux.length === 0) {
-    document.getElementById("vide").classList.remove("d-none");
-    return;
-  }
+  document.getElementById("vide").classList.toggle("d-none", jeux.length > 0);
+  document.getElementById("hero").classList.toggle("d-none", jeux.length === 0);
 
-  // Carte "À la une" = le premier jeu de la liste
+  const actifs = jeux.filter((j) => j.licence.valide).length;
+  document.getElementById("accueil-licence").textContent =
+    actifs + " jeu(x) actif(s) sur " + jeux.length;
+  const icone = document.getElementById("accueil-icone");
+  icone.classList.toggle("text-success", actifs > 0);
+  icone.classList.toggle("text-danger", actifs === 0);
+
+  if (jeux.length === 0) return;
+
+  // Carte "À la une" = le premier jeu
   const premier = jeux[0];
-  document.getElementById("hero").classList.remove("d-none");
   document.getElementById("hero-nom").textContent = premier.nom;
   appliquerEtat(document.getElementById("hero-etat"), premier);
-  document.getElementById("hero-jouer").addEventListener("click", () => lancer(premier));
+  document.getElementById("hero-jouer").onclick = () => lancer(premier);
 
-  // Grille de la bibliothèque
-  const liste = document.getElementById("liste");
-  const modele = document.getElementById("modele-jeu");
   for (const jeu of jeux) {
+    // Carte de la bibliothèque
     const carte = modele.content.cloneNode(true);
     carte.querySelector(".nom").textContent = jeu.nom;
     appliquerEtat(carte.querySelector(".etat"), jeu);
     carte.querySelector(".bouton-jouer").addEventListener("click", () => lancer(jeu));
     liste.appendChild(carte);
+
+    // Ligne de l'écran Licence
+    const li = document.createElement("li");
+    li.className = "list-group-item bg-transparent d-flex justify-content-between align-items-center";
+    const nom = document.createElement("span");
+    nom.textContent = jeu.nom;
+    if (jeu.licence.valide) {
+      const fin = document.createElement("small");
+      fin.className = "text-secondary ms-2";
+      fin.textContent = "jusqu'au " + dateFr(jeu.licence.dernierJour);
+      nom.appendChild(fin);
+    }
+    const etat = document.createElement("span");
+    etat.className = "badge rounded-pill";
+    appliquerEtat(etat, jeu);
+    li.append(nom, etat);
+    listeLicence.appendChild(li);
   }
 }
+
+// Bouton "Ajouter un jeu"
+document.getElementById("ajouter-jeu").addEventListener("click", async () => {
+  const bouton = document.getElementById("ajouter-jeu");
+  const message = document.getElementById("message-ajout");
+
+  bouton.disabled = true;
+  bouton.textContent = "Copie en cours…";
+  const resultat = await window.api.ajouterJeu();
+  bouton.disabled = false;
+  bouton.innerHTML = '<i class="bi bi-plus-lg me-1"></i>Ajouter un jeu';
+
+  if (resultat.annule) return;
+
+  message.textContent = resultat.message;
+  message.classList.remove("d-none", "alert-success", "alert-danger");
+  message.classList.add(resultat.ok ? "alert-success" : "alert-danger");
+  if (resultat.ok) afficherJeux();
+});
+
+// Écran Licence : identifiant du PC et activation d'un code
+window.api.idPC().then((id) => {
+  document.getElementById("id-pc").value = id;
+});
+
+document.getElementById("copier-id").addEventListener("click", () => {
+  navigator.clipboard.writeText(document.getElementById("id-pc").value);
+});
+
+document.getElementById("activer-code").addEventListener("click", async () => {
+  const champ = document.getElementById("champ-code");
+  const message = document.getElementById("message-code");
+  const resultat = await window.api.activerCode(champ.value);
+
+  message.textContent = resultat.message;
+  message.classList.remove("text-success", "text-danger");
+  message.classList.add(resultat.ok ? "text-success" : "text-danger");
+
+  if (resultat.ok) {
+    champ.value = "";
+    afficherJeux();
+  }
+});
 
 afficherJeux();

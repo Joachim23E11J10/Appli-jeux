@@ -58,37 +58,50 @@
 
           <div class="col-lg-4">
             <div class="card rounded-4 border-0 bg-body-tertiary p-4 h-100 text-center">
-              <i class="bi bi-shield-fill-check text-success display-3 mb-2"></i>
+              <i id="accueil-icone" class="bi bi-shield-fill-check text-success display-3 mb-2"></i>
               <h6 class="fw-bold">Licence du PC</h6>
-              <p class="text-secondary small">État : active</p>
+              <p id="accueil-licence" class="text-secondary small"></p>
               <button class="btn btn-outline-secondary rounded-3 mt-auto" data-ecran="licence">Voir les détails</button>
             </div>
           </div>
         </div>
       </section>
 
-      <!-- Écran : Bibliothèque -->
+            <!-- Écran : Bibliothèque -->
       <section id="ecran-bibliotheque" class="d-none">
-        <h5 class="fw-bold mb-3"><i class="bi bi-grid-fill text-success me-2"></i>Toute ma bibliothèque</h5>
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h5 class="fw-bold mb-0"><i class="bi bi-grid-fill text-success me-2"></i>Toute ma bibliothèque</h5>
+          <button id="ajouter-jeu" class="btn btn-success rounded-3">
+            <i class="bi bi-plus-lg me-1"></i>Ajouter un jeu
+          </button>
+        </div>
+        <div id="message-ajout" class="alert d-none" role="alert"></div>
         <div id="liste" class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-3"></div>
       </section>
 
       <!-- Écran : Licence -->
       <section id="ecran-licence" class="d-none">
-        <div class="col-md-8 col-lg-6 mx-auto">
-          <div class="card rounded-4 border-0 bg-body-tertiary text-center p-4">
-            <i class="bi bi-shield-fill-check text-success display-3 mb-2"></i>
-            <h5 class="fw-bold">Licence client active</h5>
-            <p class="text-secondary small">Ce PC peut lancer vos jeux sans internet.</p>
-            <ul class="list-group list-group-flush text-start small mb-3">
-              <li class="list-group-item bg-transparent d-flex justify-content-between">
-                <span class="text-secondary">Jours restants</span><span class="badge text-bg-success">—</span>
-              </li>
-              <li class="list-group-item bg-transparent d-flex justify-content-between">
-                <span class="text-secondary">Expire le</span><span>—</span>
-              </li>
-            </ul>
-            <button class="btn btn-success rounded-3"><i class="bi bi-key-fill me-1"></i>Entrer un code de renouvellement</button>
+        <div class="col-lg-8 mx-auto">
+          <div class="card rounded-4 border-0 bg-body-tertiary p-4 mb-3">
+            <h5 class="fw-bold mb-3"><i class="bi bi-shield-check text-success me-2"></i>Licence du PC</h5>
+
+            <p class="text-secondary small mb-1">Identifiant de ce PC (à donner au revendeur)</p>
+            <div class="input-group mb-4">
+              <input id="id-pc" class="form-control font-monospace" readonly>
+              <button id="copier-id" class="btn btn-outline-secondary" title="Copier"><i class="bi bi-clipboard"></i></button>
+            </div>
+
+            <p class="text-secondary small mb-1">Code de renouvellement</p>
+            <div class="input-group">
+              <input id="champ-code" class="form-control font-monospace" placeholder="XXXX-XXXX-XXXX-XXXX">
+              <button id="activer-code" class="btn btn-success"><i class="bi bi-key-fill me-1"></i>Activer</button>
+            </div>
+            <p id="message-code" class="small mt-2 mb-0"></p>
+          </div>
+
+          <div class="card rounded-4 border-0 bg-body-tertiary p-4">
+            <h6 class="fw-bold mb-3">Mes jeux</h6>
+            <ul id="licence-liste" class="list-group list-group-flush"></ul>
           </div>
         </div>
       </section>
