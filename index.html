@@ -1,10 +1,136 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="fr" data-bs-theme="dark">
 <head>
   <meta charset="UTF-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'">
   <title>Appli Jeux</title>
+  <link rel="stylesheet" href="node_modules/bootstrap/dist/css/bootstrap.min.css">
+  <link rel="stylesheet" href="node_modules/bootstrap-icons/font/bootstrap-icons.min.css">
 </head>
-<body>
-  <h1>Bonjour</h1>
+<body class="vh-100 d-flex overflow-hidden">
+
+  <!-- Barre d'icônes à gauche -->
+  <nav class="flex-shrink-0 d-flex flex-column align-items-center gap-3 px-3 py-4 bg-body-tertiary border-end">
+    <span class="bg-success text-dark rounded-3 px-2 py-1 mb-2">
+      <i class="bi bi-controller fs-4"></i>
+    </span>
+    <button class="btn btn-success rounded-3" data-ecran="accueil" title="Accueil">
+      <i class="bi bi-house-door-fill fs-5"></i>
+    </button>
+    <button class="btn btn-outline-secondary border-0 rounded-3" data-ecran="bibliotheque" title="Bibliothèque">
+      <i class="bi bi-grid-fill fs-5"></i>
+    </button>
+    <button class="btn btn-outline-secondary border-0 rounded-3" data-ecran="licence" title="Licence du PC">
+      <i class="bi bi-shield-check fs-5"></i>
+    </button>
+  </nav>
+
+  <!-- Colonne principale -->
+  <div class="flex-grow-1 d-flex flex-column overflow-hidden">
+
+    <header class="px-4 py-3 border-bottom">
+      <h5 class="fw-bold mb-0">Bienvenue <span class="text-success">!</span></h5>
+      <small class="text-secondary"><i class="bi bi-pc-display text-success me-1"></i>Mode hors-ligne actif</small>
+    </header>
+
+    <main class="flex-grow-1 overflow-auto p-4">
+
+      <!-- Écran : Accueil -->
+      <section id="ecran-accueil">
+        <p id="vide" class="text-secondary d-none">Aucun jeu installé pour le moment.</p>
+        <div class="row g-3">
+          <div class="col-lg-8">
+            <div id="hero" class="card rounded-4 border-0 bg-success-subtle bg-gradient p-4 h-100 d-none">
+              <div class="d-flex justify-content-between align-items-center mb-5">
+                <span class="badge rounded-pill text-bg-light"><i class="bi bi-star-fill me-1"></i>À la une</span>
+                <span id="hero-etat" class="badge rounded-pill"></span>
+              </div>
+              <h2 id="hero-nom" class="display-6 fw-bold"></h2>
+              <p class="text-body-secondary small mb-4">Prêt à jouer, sans connexion internet.</p>
+              <div>
+                <button id="hero-jouer" class="btn btn-success rounded-3 fw-bold">
+                  <i class="bi bi-play-fill me-1"></i>Jouer maintenant
+                </button>
+                <button class="btn btn-outline-light rounded-3 ms-2" data-ecran="bibliotheque">Tous mes jeux</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="col-lg-4">
+            <div class="card rounded-4 border-0 bg-body-tertiary p-4 h-100 text-center">
+              <i class="bi bi-shield-fill-check text-success display-3 mb-2"></i>
+              <h6 class="fw-bold">Licence du PC</h6>
+              <p class="text-secondary small">État : active</p>
+              <button class="btn btn-outline-secondary rounded-3 mt-auto" data-ecran="licence">Voir les détails</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Écran : Bibliothèque -->
+      <section id="ecran-bibliotheque" class="d-none">
+        <h5 class="fw-bold mb-3"><i class="bi bi-grid-fill text-success me-2"></i>Toute ma bibliothèque</h5>
+        <div id="liste" class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-3"></div>
+      </section>
+
+      <!-- Écran : Licence -->
+      <section id="ecran-licence" class="d-none">
+        <div class="col-md-8 col-lg-6 mx-auto">
+          <div class="card rounded-4 border-0 bg-body-tertiary text-center p-4">
+            <i class="bi bi-shield-fill-check text-success display-3 mb-2"></i>
+            <h5 class="fw-bold">Licence client active</h5>
+            <p class="text-secondary small">Ce PC peut lancer vos jeux sans internet.</p>
+            <ul class="list-group list-group-flush text-start small mb-3">
+              <li class="list-group-item bg-transparent d-flex justify-content-between">
+                <span class="text-secondary">Jours restants</span><span class="badge text-bg-success">—</span>
+              </li>
+              <li class="list-group-item bg-transparent d-flex justify-content-between">
+                <span class="text-secondary">Expire le</span><span>—</span>
+              </li>
+            </ul>
+            <button class="btn btn-success rounded-3"><i class="bi bi-key-fill me-1"></i>Entrer un code de renouvellement</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Écran : Blocage amical -->
+      <section id="ecran-blocage" class="d-none">
+        <div class="col-md-8 col-lg-6 mx-auto mt-4">
+          <div class="card rounded-4 border-danger bg-body-tertiary text-center p-4">
+            <i class="bi bi-lock-fill text-danger display-3 mb-2"></i>
+            <h5 class="fw-bold">Accès requis pour <span id="nom-bloque" class="text-danger"></span></h5>
+            <p class="text-secondary small mb-4">
+              La période mensuelle de ce jeu est terminée. Vos sauvegardes sont conservées en sécurité.
+            </p>
+            <div class="d-grid gap-2">
+              <button class="btn btn-success rounded-3" data-ecran="licence">Renouveler la licence</button>
+              <button class="btn btn-outline-secondary rounded-3" data-ecran="accueil">Retour à l'accueil</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- Modèle d'une carte de jeu (copié par renderer.js pour chaque jeu) -->
+  <template id="modele-jeu">
+    <div class="col">
+      <div class="card rounded-4 border-0 bg-body-tertiary h-100 overflow-hidden">
+        <div class="bg-success-subtle text-success d-flex align-items-center justify-content-center py-5">
+          <i class="bi bi-controller display-4"></i>
+        </div>
+        <div class="card-body d-flex flex-column">
+          <h6 class="fw-bold nom"></h6>
+          <span class="badge rounded-pill align-self-start mb-3 etat"></span>
+          <button class="btn btn-success rounded-3 mt-auto bouton-jouer">
+            <i class="bi bi-play-fill me-1"></i>Jouer
+          </button>
+        </div>
+      </div>
+    </div>
+  </template>
+
+  <script src="src/renderer.js"></script>
 </body>
 </html>
