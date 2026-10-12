@@ -44,7 +44,10 @@ if (!app.requestSingleInstanceLock()) {
       f.focus();
     }
   });
-  app.whenReady().then(creerFenetre);
+  app.whenReady().then(() => {
+    jeux.nettoyerTemp();
+    creerFenetre();
+  });
 }
 
 app.on("window-all-closed", () => {

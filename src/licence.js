@@ -40,40 +40,6 @@ function jourReel() {
 
 // Jour actuel (en jours depuis 1970), sans jamais revenir en arrière
 function aujourdhui() {
-  // Essaie le code sur "tous", puis sur chaque jeu installé, puis sur "horloge"
-  function activer(code, idsJeux) {
-    const today = aujourdhui();
-    const propre = nettoyerCode(code);
-
-    for (const jeu of ["tous", ...idsJeux.map((j) => j.toLowerCase()), "horloge"]) {
-      const infos = lireCode(SECRET, propre, idPC(), jeu);
-      if (!infos) continue;
-
-      // Code de réinitialisation de l'horloge : vérifié avec la vraie date du PC
-      if (jeu === "horloge") {
-        const reel = jourReel();
-        if (reel < infos.debut || reel >= infos.debut + infos.jours) {
-          return {
-            ok: false,
-            message: "Ce code de réinitialisation n'est plus valable. Vérifiez la date de Windows.",
-          };
-        }
-        ecrireJSON("horloge.json", { dernierVu: reel });
-        return { ok: true, message: "Horloge réinitialisée." };
-      }
-
-      if (infos.debut + infos.jours - today <= 0) {
-        return { ok: false, message: "Ce code est expiré." };
-      }
-      const licences = lireJSON("licences.json", []);
-      if (!licences.some((l) => l.code === propre)) {
-        licences.push({ jeu, code: propre });
-        ecrireJSON("licences.json", licences);
-      }
-      return { ok: true, message: "Licence activée !" };
-    }
-    return { ok: false, message: "Code invalide. Vérifiez qu'il correspond à ce PC et à ce jeu." };
-  }
   const vu = lireJSON("horloge.json", { dernierVu: 0 }).dernierVu;
   if (reel > vu) {
     ecrireJSON("horloge.json", { dernierVu: reel });
@@ -107,26 +73,39 @@ function statutJeu(jeuId) {
   return meilleur;
 }
 
-// Essaie le code sur "tous" puis sur chaque jeu installé
-function activer(code, idsJeux) {
-  const today = aujourdhui();
-  const propre = nettoyerCode(code);
+// Essaie le code sur "tous", puis sur chaque jeu installé, puis sur "horloge"
+  function activer(code, idsJeux) {
+    const today = aujourdhui();
+    const propre = nettoyerCode(code);
 
-  for (const jeu of ["tous", ...idsJeux.map((j) => j.toLowerCase())]) {
-    const infos = lireCode(SECRET, propre, idPC(), jeu);
-    if (!infos) continue;
+    for (const jeu of ["tous", ...idsJeux.map((j) => j.toLowerCase()), "horloge"]) {
+      const infos = lireCode(SECRET, propre, idPC(), jeu);
+      if (!infos) continue;
 
-    if (infos.debut + infos.jours - today <= 0) {
-      return { ok: false, message: "Ce code est expiré." };
+      // Code de réinitialisation de l'horloge : vérifié avec la vraie date du PC
+      if (jeu === "horloge") {
+        const reel = jourReel();
+        if (reel < infos.debut || reel >= infos.debut + infos.jours) {
+          return {
+            ok: false,
+            message: "Ce code de réinitialisation n'est plus valable. Vérifiez la date de Windows.",
+          };
+        }
+        ecrireJSON("horloge.json", { dernierVu: reel });
+        return { ok: true, message: "Horloge réinitialisée." };
+      }
+
+      if (infos.debut + infos.jours - today <= 0) {
+        return { ok: false, message: "Ce code est expiré." };
+      }
+      const licences = lireJSON("licences.json", []);
+      if (!licences.some((l) => l.code === propre)) {
+        licences.push({ jeu, code: propre });
+        ecrireJSON("licences.json", licences);
+      }
+      return { ok: true, message: "Licence activée !" };
     }
-    const licences = lireJSON("licences.json", []);
-    if (!licences.some((l) => l.code === propre)) {
-      licences.push({ jeu, code: propre });
-      ecrireJSON("licences.json", licences);
-    }
-    return { ok: true, message: "Licence activée !" };
+    return { ok: false, message: "Code invalide. Vérifiez qu'il correspond à ce PC et à ce jeu." };
   }
-  return { ok: false, message: "Code invalide. Vérifiez qu'il correspond à ce PC et à ce jeu." };
-}
 
 module.exports = { dossierDonnees, idPC, idPCAffichage, statutJeu, activer };
