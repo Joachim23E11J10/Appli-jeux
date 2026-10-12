@@ -70,7 +70,7 @@ async function chiffrerDossier(source, destination) {
       await chiffrerFichier(path.join(source, rel), cible + ".enc");
     } else {
       fs.mkdirSync(path.dirname(cible), { recursive: true });
-      fs.copyFileSync(path.join(source, rel), cible);
+      await fs.promises.copyFile(path.join(source, rel), cible);
     }
   }
 }
