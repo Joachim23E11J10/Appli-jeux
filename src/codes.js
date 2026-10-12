@@ -32,9 +32,18 @@ function creerCode(secret, idPC, jeu, debut, jours) {
   return brut.match(/.{4}/g).join("-");
 }
 
+// Corrige les confusions courantes : O→0, I et L→1
+function nettoyerCode(code) {
+  return String(code)
+    .toUpperCase()
+    .replace(/[^0-9A-Z]/g, "")
+    .replace(/O/g, "0")
+    .replace(/[IL]/g, "1");
+}
+
 // Renvoie { debut, jours } si le code est valide pour ce PC et ce jeu, sinon null
 function lireCode(secret, code, idPC, jeu) {
-  const brut = String(code).toUpperCase().replace(/[^0-9A-Z]/g, "");
+  const brut = nettoyerCode(code);
   if (brut.length !== 16) return null;
 
   let n = 0;
@@ -53,4 +62,4 @@ function lireCode(secret, code, idPC, jeu) {
   return { debut, jours };
 }
 
-module.exports = { creerCode, lireCode };
+module.exports = { creerCode, lireCode, nettoyerCode};

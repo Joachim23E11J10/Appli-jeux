@@ -34,10 +34,18 @@ ipcMain.handle("licence:activer", (e, code) =>
   licence.activer(String(code), jeux.listerJeux().map((j) => j.id))
 );
 
-app.whenReady().then(() => {
-  jeux.nettoyerTemp();
-  creerFenetre();
-});
+if (!app.requestSingleInstanceLock()) {
+  app.quit();
+} else {
+  app.on("second-instance", () => {
+    const f = BrowserWindow.getAllWindows()[0];
+    if (f) {
+      if (f.isMinimized()) f.restore();
+      f.focus();
+    }
+  });
+  app.whenReady().then(creerFenetre);
+}
 
 app.on("window-all-closed", () => {
   if (process.platform !== "darwin") app.quit();

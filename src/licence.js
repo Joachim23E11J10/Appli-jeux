@@ -2,7 +2,7 @@ const fs = require("fs");
 const path = require("path");
 const os = require("os");
 const { machineIdSync } = require("node-machine-id");
-const { lireCode } = require("./codes");
+const { lireCode, nettoyerCode } = require("./codes");
 const SECRET = require("./secret");
 
 function dossierDonnees() {
@@ -33,9 +33,47 @@ function idPCAffichage() {
   return idPC().match(/.{4}/g).join("-");
 }
 
+// Jour réel du PC (en jours depuis 1970)
+function jourReel() {
+  return Math.floor(Date.now() / 86400000);
+}
+
 // Jour actuel (en jours depuis 1970), sans jamais revenir en arrière
 function aujourdhui() {
-  const reel = Math.floor(Date.now() / 86400000);
+  // Essaie le code sur "tous", puis sur chaque jeu installé, puis sur "horloge"
+  function activer(code, idsJeux) {
+    const today = aujourdhui();
+    const propre = nettoyerCode(code);
+
+    for (const jeu of ["tous", ...idsJeux.map((j) => j.toLowerCase()), "horloge"]) {
+      const infos = lireCode(SECRET, propre, idPC(), jeu);
+      if (!infos) continue;
+
+      // Code de réinitialisation de l'horloge : vérifié avec la vraie date du PC
+      if (jeu === "horloge") {
+        const reel = jourReel();
+        if (reel < infos.debut || reel >= infos.debut + infos.jours) {
+          return {
+            ok: false,
+            message: "Ce code de réinitialisation n'est plus valable. Vérifiez la date de Windows.",
+          };
+        }
+        ecrireJSON("horloge.json", { dernierVu: reel });
+        return { ok: true, message: "Horloge réinitialisée." };
+      }
+
+      if (infos.debut + infos.jours - today <= 0) {
+        return { ok: false, message: "Ce code est expiré." };
+      }
+      const licences = lireJSON("licences.json", []);
+      if (!licences.some((l) => l.code === propre)) {
+        licences.push({ jeu, code: propre });
+        ecrireJSON("licences.json", licences);
+      }
+      return { ok: true, message: "Licence activée !" };
+    }
+    return { ok: false, message: "Code invalide. Vérifiez qu'il correspond à ce PC et à ce jeu." };
+  }
   const vu = lireJSON("horloge.json", { dernierVu: 0 }).dernierVu;
   if (reel > vu) {
     ecrireJSON("horloge.json", { dernierVu: reel });
@@ -72,7 +110,7 @@ function statutJeu(jeuId) {
 // Essaie le code sur "tous" puis sur chaque jeu installé
 function activer(code, idsJeux) {
   const today = aujourdhui();
-  const propre = String(code).toUpperCase().replace(/[^0-9A-Z]/g, "");
+  const propre = nettoyerCode(code);
 
   for (const jeu of ["tous", ...idsJeux.map((j) => j.toLowerCase())]) {
     const infos = lireCode(SECRET, propre, idPC(), jeu);
