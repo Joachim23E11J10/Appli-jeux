@@ -39,14 +39,19 @@ function jourReel() {
 }
 
 // Jour actuel (en jours depuis 1970), sans jamais revenir en arrière
+
 function aujourdhui() {
+  const reel = jourReel();
   const vu = lireJSON("horloge.json", { dernierVu: 0 }).dernierVu;
+
   if (reel > vu) {
     ecrireJSON("horloge.json", { dernierVu: reel });
     return reel;
   }
+
   return vu;
 }
+
 
 function jourVersTexte(jour) {
   return new Date(jour * 86400000).toISOString().slice(0, 10);
