@@ -34,7 +34,10 @@ ipcMain.handle("licence:activer", (e, code) =>
   licence.activer(String(code), jeux.listerJeux().map((j) => j.id))
 );
 
-app.whenReady().then(creerFenetre);
+app.whenReady().then(() => {
+  jeux.nettoyerTemp();
+  creerFenetre();
+});
 
 app.on("window-all-closed", () => {
   if (process.platform !== "darwin") app.quit();

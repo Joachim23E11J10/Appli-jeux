@@ -91,4 +91,4 @@ function activer(code, idsJeux) {
   return { ok: false, message: "Code invalide. Vérifiez qu'il correspond à ce PC et à ce jeu." };
 }
 
-module.exports = { dossierDonnees, idPCAffichage, statutJeu, activer };
+module.exports = { dossierDonnees, idPC, idPCAffichage, statutJeu, activer };

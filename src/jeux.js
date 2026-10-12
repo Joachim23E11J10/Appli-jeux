@@ -2,11 +2,30 @@ const fs = require("fs");
 const path = require("path");
 const { spawn } = require("child_process");
 const { dossierDonnees, statutJeu } = require("./licence");
+const { chiffrerDossier, dechiffrerExe, supprimerExe } = require("./chiffrement");
+
+const enCours = new Set(); // jeux en cours de lancement ou de partie
 
 function dossierJeux() {
   const dossier = path.join(dossierDonnees(), "jeux");
   fs.mkdirSync(dossier, { recursive: true });
   return dossier;
+}
+
+function supprimer(dossier) {
+  fs.rmSync(dossier, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+}
+
+// Au démarrage : supprime les .exe restés en clair après un arrêt brutal
+function nettoyerTemp() {
+  try {
+    supprimer(path.join(dossierDonnees(), "run")); // ancien dossier temporaire
+    for (const nom of fs.readdirSync(dossierJeux())) {
+      supprimerExe(path.join(dossierJeux(), nom));
+    }
+  } catch (e) {
+    console.error("Nettoyage impossible :", e.message);
+  }
 }
 
 // Chaque jeu = un sous-dossier contenant un fichier jeu.json
@@ -33,32 +52,52 @@ function listerJeux() {
   return resultat;
 }
 
-function lancerJeu(id) {
+async function lancerJeu(id) {
+  const jeu = listerJeux().find((j) => j.id === id);
+  if (!jeu) return { ok: false, message: "Jeu introuvable." };
+  if (!jeu.licence.valide) return { ok: false, message: "Licence expirée." };
+  if (enCours.has(id)) return { ok: false, message: "Ce jeu est déjà en cours de lancement." };
+
+  const dossier = path.join(dossierJeux(), jeu.id);
+  const exe = path.resolve(dossier, jeu.exe);
+  if (!exe.startsWith(dossier + path.sep)) return { ok: false, message: "Fichier du jeu invalide." };
+
+  enCours.add(id);
+
+  // 1. Déchiffrement des .exe, sur place
+  try {
+    await dechiffrerExe(dossier);
+  } catch (e) {
+    supprimerExe(dossier);
+    enCours.delete(id);
+    return { ok: false, message: "Ce jeu ne peut pas être ouvert sur ce PC." };
+  }
+  if (!fs.existsSync(exe)) {
+    supprimerExe(dossier);
+    enCours.delete(id);
+    return { ok: false, message: "Fichier du jeu introuvable." };
+  }
+
+  // 2. Lancement, puis suppression des .exe en clair quand le jeu se ferme
   return new Promise((resolve) => {
-    const jeu = listerJeux().find((j) => j.id === id);
-    if (!jeu) return resolve({ ok: false, message: "Jeu introuvable." });
-    if (!jeu.licence.valide) return resolve({ ok: false, message: "Licence expirée." });
+    const processus = spawn(exe, [], { cwd: dossier, stdio: "ignore" });
 
-    const dossier = path.join(dossierJeux(), jeu.id);
-    const exe = path.resolve(dossier, jeu.exe);
+    processus.once("error", (e) => {
+      supprimerExe(dossier);
+      enCours.delete(id);
+      resolve({ ok: false, message: "Impossible de lancer le jeu : " + e.message });
+    });
 
-    // Le .exe doit exister et rester dans le dossier du jeu
-    if (!exe.startsWith(dossier + path.sep) || !fs.existsSync(exe)) {
-      return resolve({ ok: false, message: "Fichier du jeu introuvable." });
-    }
+    processus.once("spawn", () => resolve({ ok: true }));
 
-    const processus = spawn(exe, [], { cwd: dossier, detached: true, stdio: "ignore" });
-    processus.once("error", (e) =>
-      resolve({ ok: false, message: "Impossible de lancer le jeu : " + e.message })
-    );
-    processus.once("spawn", () => {
-      processus.unref();
-      resolve({ ok: true });
+    processus.once("exit", () => {
+      supprimerExe(dossier);
+      enCours.delete(id);
     });
   });
 }
 
-// Copie un dossier de jeu (choisi par le client) dans le dossier caché
+// Copie un dossier de jeu (choisi par le client) dans le dossier caché, .exe chiffrés
 async function installerJeu(dossierSource) {
   const racine = dossierJeux();
   const source = path.resolve(dossierSource);
@@ -81,6 +120,9 @@ async function installerJeu(dossierSource) {
   if (!infos.nom || !infos.exe) {
     return { ok: false, message: "Le fichier jeu.json est incomplet (nom ou exe manquant)." };
   }
+  if (!infos.exe.toLowerCase().endsWith(".exe")) {
+    return { ok: false, message: "Le fichier à lancer doit être un .exe." };
+  }
 
   const exe = path.resolve(source, infos.exe);
   if (!exe.startsWith(source + path.sep) || !fs.existsSync(exe)) {
@@ -93,12 +135,12 @@ async function installerJeu(dossierSource) {
   }
 
   try {
-    await fs.promises.cp(source, destination, { recursive: true });
+    await chiffrerDossier(source, destination);
   } catch (e) {
-    fs.rmSync(destination, { recursive: true, force: true }); // nettoie la copie incomplète
-    return { ok: false, message: "Copie impossible : " + e.message };
+    supprimer(destination); // nettoie l'installation incomplète
+    return { ok: false, message: "Installation impossible : " + e.message };
   }
-  return { ok: true, message: "« " + infos.nom + " » a été ajouté à la bibliothèque." };
+  return { ok: true, message: "« " + infos.nom + " » a été installé et protégé." };
 }
 
-module.exports = { dossierJeux, listerJeux, lancerJeu, installerJeu };
+module.exports = { dossierJeux, listerJeux, lancerJeu, installerJeu, nettoyerTemp };
