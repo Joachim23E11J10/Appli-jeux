@@ -31,6 +31,29 @@ function appliquerEtat(badge, jeu) {
   }
 }
 
+// Ex. : 0 -> "Pas encore joué", 90 -> "1 min", 4500 -> "1 h 15 min"
+function formaterTemps(secondes) {
+  if (secondes <= 0) return "Pas encore joué";
+  const minutes = Math.floor(secondes / 60);
+  if (minutes < 1) return "Moins d'une minute";
+  const heures = Math.floor(minutes / 60);
+  return heures > 0 ? heures + " h " + (minutes % 60) + " min" : minutes + " min";
+}
+
+async function supprimer(jeu) {
+  const question =
+    "Supprimer « " + jeu.nom + " » ?\n\n" +
+    "Le jeu et tous ses fichiers (y compris ses sauvegardes) seront effacés de ce PC.";
+  if (!confirm(question)) return;
+
+  const resultat = await window.api.supprimerJeu(jeu.id);
+  if (!resultat.ok) {
+    alert(resultat.message);
+    return;
+  }
+  afficherJeux();
+}
+
 async function lancer(jeu) {
   if (!jeu.licence.valide) {
     document.getElementById("nom-bloque").textContent = jeu.nom;
@@ -71,6 +94,7 @@ async function afficherJeux() {
   heroImage.classList.toggle("d-none", !premier.image);
   if (premier.image) heroImage.src = premier.image;
   appliquerEtat(document.getElementById("hero-etat"), premier);
+  document.getElementById("hero-temps").textContent = formaterTemps(premier.tempsJoue);
   document.getElementById("hero-jouer").onclick = () => lancer(premier);
 
   // Accueil, ligne 2 : tous les autres jeux
@@ -101,16 +125,30 @@ async function afficherJeux() {
   }
 }
 
+// Barre de progression de l'ajout d'un jeu
+const blocProgression = document.getElementById("progression-ajout");
+const barreProgression = document.getElementById("progression-barre");
+const texteProgression = document.getElementById("progression-texte");
+
+window.api.surProgression((pourcent) => {
+  blocProgression.classList.remove("d-none");
+  barreProgression.style.width = pourcent + "%";
+  blocProgression.querySelector(".progress").setAttribute("aria-valuenow", pourcent);
+  texteProgression.textContent = pourcent + " %";
+});
+
 // Bouton "Ajouter un jeu"
 document.getElementById("ajouter-jeu").addEventListener("click", async () => {
   const bouton = document.getElementById("ajouter-jeu");
   const message = document.getElementById("message-ajout");
 
+  message.classList.add("d-none");
   bouton.disabled = true;
   bouton.textContent = "Copie en cours…";
   const resultat = await window.api.ajouterJeu();
   bouton.disabled = false;
   bouton.innerHTML = '<i class="bi bi-plus-lg me-1"></i>Ajouter un jeu';
+  blocProgression.classList.add("d-none");
 
   if (resultat.annule) return;
 
@@ -149,6 +187,8 @@ function creerCarte(jeu) {
   carte.querySelector(".nom").textContent = jeu.nom;
   appliquerEtat(carte.querySelector(".etat"), jeu);
   carte.querySelector(".bouton-jouer").addEventListener("click", () => lancer(jeu));
+  carte.querySelector(".bouton-supprimer").addEventListener("click", () => supprimer(jeu));
+  carte.querySelector(".temps").textContent = formaterTemps(jeu.tempsJoue);
 
   if (jeu.image) {
     const img = carte.querySelector(".image");
@@ -160,3 +200,6 @@ function creerCarte(jeu) {
 }
 
 afficherJeux();
+
+// Au retour dans le launcher (après une partie), on met à jour les temps de jeu
+window.addEventListener("focus", afficherJeux);

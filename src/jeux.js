@@ -3,6 +3,7 @@ const path = require("path");
 const { spawn } = require("child_process");
 const { dossierDonnees, statutJeu } = require("./licence");
 const { chiffrerDossier, dechiffrerExe, supprimerExe } = require("./chiffrement");
+const { lireTemps, ajouterTemps, supprimerTemps } = require("./temps");
 
 const enCours = new Set(); // jeux en cours de lancement ou de partie
 
@@ -33,6 +34,7 @@ function nettoyerTemp() {
 function listerJeux(avecImages = true) {
   const racine = dossierJeux();
   const resultat = [];
+  const temps = lireTemps();
 
   for (const nomDossier of fs.readdirSync(racine)) {
     const fichier = path.join(racine, nomDossier, "jeu.json");
@@ -54,6 +56,7 @@ function listerJeux(avecImages = true) {
         exe: infos.exe,
         image,
         ajoutLe: fs.statSync(dossierJeu).birthtimeMs,
+        tempsJoue: temps[nomDossier] || 0, // en secondes
         licence: statutJeu(nomDossier),
       });
     } catch (e) {
@@ -93,15 +96,32 @@ async function lancerJeu(id) {
   return new Promise((resolve) => {
     const processus = spawn(exe, [], { cwd: dossier, stdio: "ignore" });
 
+    // Temps de jeu : enregistré toutes les 30 s et à la fermeture du jeu,
+    // pour ne rien perdre si le launcher est fermé pendant la partie
+    let dernierPoint = 0;
+    let minuteur = null;
+    function enregistrerTemps() {
+      const maintenant = Date.now();
+      ajouterTemps(id, (maintenant - dernierPoint) / 1000);
+      dernierPoint = maintenant;
+    }
+
     processus.once("error", (e) => {
+      clearInterval(minuteur);
       supprimerExe(dossier);
       enCours.delete(id);
       resolve({ ok: false, message: "Impossible de lancer le jeu : " + e.message });
     });
 
-    processus.once("spawn", () => resolve({ ok: true }));
+    processus.once("spawn", () => {
+      dernierPoint = Date.now();
+      minuteur = setInterval(enregistrerTemps, 30000);
+      resolve({ ok: true });
+    });
 
     processus.once("exit", () => {
+      clearInterval(minuteur);
+      if (dernierPoint) enregistrerTemps();
       supprimerExe(dossier);
       enCours.delete(id);
     });
@@ -109,7 +129,7 @@ async function lancerJeu(id) {
 }
 
 // Copie un dossier de jeu (choisi par le client) dans le dossier caché, .exe chiffrés
-async function installerJeu(dossierSource) {
+async function installerJeu(dossierSource, surProgression) {
   const racine = dossierJeux();
   const source = path.resolve(dossierSource);
 
@@ -146,7 +166,7 @@ async function installerJeu(dossierSource) {
   }
 
   try {
-    await chiffrerDossier(source, destination);
+    await chiffrerDossier(source, destination, surProgression);
   } catch (e) {
     supprimer(destination); // nettoie l'installation incomplète
     return { ok: false, message: "Installation impossible : " + e.message };
@@ -154,4 +174,23 @@ async function installerJeu(dossierSource) {
   return { ok: true, message: "« " + infos.nom + " » a été installé et protégé." };
 }
 
-module.exports = { dossierJeux, listerJeux, lancerJeu, installerJeu, nettoyerTemp };
+// Supprime un jeu installé (dossier complet + temps de jeu)
+// Les licences déjà activées sont conservées : si le jeu est réinstallé, elles restent valables
+function supprimerJeu(id) {
+  if (enCours.has(id)) return { ok: false, message: "Ferme le jeu avant de le supprimer." };
+
+  const racine = dossierJeux();
+  const dossier = path.resolve(racine, id);
+  if (!dossier.startsWith(racine + path.sep)) return { ok: false, message: "Jeu invalide." };
+  if (!fs.existsSync(path.join(dossier, "jeu.json"))) return { ok: false, message: "Jeu introuvable." };
+
+  try {
+    supprimer(dossier);
+  } catch (e) {
+    return { ok: false, message: "Suppression impossible : " + e.message };
+  }
+  supprimerTemps(id);
+  return { ok: true, message: "Jeu supprimé." };
+}
+
+module.exports = { dossierJeux, listerJeux, lancerJeu, installerJeu, supprimerJeu, nettoyerTemp };

@@ -12,14 +12,16 @@ function cle() {
 }
 
 // Fichier chiffré = IV (12 octets) + contenu chiffré + étiquette d'authentification (16 octets)
-async function chiffrerFichier(source, destination) {
+async function chiffrerFichier(source, destination, surOctets = () => {}) {
   const iv = crypto.randomBytes(12);
   const chiffreur = crypto.createCipheriv("aes-256-gcm", cle(), iv);
   fs.mkdirSync(path.dirname(destination), { recursive: true });
 
   const sortie = fs.createWriteStream(destination);
   sortie.write(iv);
-  await pipeline(fs.createReadStream(source), chiffreur, sortie, { end: false });
+  const lecture = fs.createReadStream(source);
+  lecture.on("data", (morceau) => surOctets(morceau.length)); // pour la barre de progression
+  await pipeline(lecture, chiffreur, sortie, { end: false });
   sortie.end(chiffreur.getAuthTag());
   await once(sortie, "finish");
 }
@@ -62,17 +64,37 @@ function listerFichiers(dossier, base = dossier) {
 }
 
 // Les .exe sont chiffrés (.exe.enc), tous les autres fichiers sont copiés tels quels
-async function chiffrerDossier(source, destination) {
+// surProgression(pourcent) est appelée à chaque fois que le pourcentage (0 à 100) change
+async function chiffrerDossier(source, destination, surProgression = () => {}) {
   fs.mkdirSync(destination, { recursive: true });
-  for (const rel of listerFichiers(source)) {
-    const cible = path.join(destination, rel);
-    if (rel.toLowerCase().endsWith(".exe")) {
-      await chiffrerFichier(path.join(source, rel), cible + ".enc");
-    } else {
-      fs.mkdirSync(path.dirname(cible), { recursive: true });
-      await fs.promises.copyFile(path.join(source, rel), cible);
+
+  const fichiers = listerFichiers(source);
+  const total = fichiers.reduce((somme, rel) => somme + fs.statSync(path.join(source, rel)).size, 0);
+  let fait = 0;
+  let dernier = -1;
+
+  function avancer(octets) {
+    fait += octets;
+    const pourcent = total === 0 ? 100 : Math.min(100, Math.floor((fait / total) * 100));
+    if (pourcent !== dernier) {
+      dernier = pourcent;
+      surProgression(pourcent);
     }
   }
+
+  avancer(0); // affiche 0 % tout de suite
+  for (const rel of fichiers) {
+    const origine = path.join(source, rel);
+    const cible = path.join(destination, rel);
+    if (rel.toLowerCase().endsWith(".exe")) {
+      await chiffrerFichier(origine, cible + ".enc", avancer);
+    } else {
+      fs.mkdirSync(path.dirname(cible), { recursive: true });
+      await fs.promises.copyFile(origine, cible);
+      avancer(fs.statSync(origine).size);
+    }
+  }
+  if (dernier !== 100) surProgression(100);
 }
 
 function listerExeChiffres(dossier) {

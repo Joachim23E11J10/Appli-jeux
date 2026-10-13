@@ -19,6 +19,7 @@ function creerFenetre() {
 
 ipcMain.handle("jeux:lister", () => jeux.listerJeux());
 ipcMain.handle("jeux:lancer", (e, id) => jeux.lancerJeu(String(id)));
+ipcMain.handle("jeux:supprimer", (e, id) => jeux.supprimerJeu(String(id)));
 ipcMain.handle("jeux:ajouter", async (e) => {
   const fenetre = BrowserWindow.fromWebContents(e.sender);
   const choix = await dialog.showOpenDialog(fenetre, {
@@ -26,7 +27,9 @@ ipcMain.handle("jeux:ajouter", async (e) => {
     properties: ["openDirectory"],
   });
   if (choix.canceled) return { ok: false, annule: true };
-  return jeux.installerJeu(choix.filePaths[0]);
+  return jeux.installerJeu(choix.filePaths[0], (pourcent) => {
+    if (!e.sender.isDestroyed()) e.sender.send("jeux:progression", pourcent);
+  });
 });
 
 ipcMain.handle("licence:id", () => licence.idPCAffichage());

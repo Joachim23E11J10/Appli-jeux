@@ -48,6 +48,7 @@
                 <span id="hero-etat" class="badge rounded-pill"></span>
               </div>
               <h2 id="hero-nom" class="display-6 fw-bold"></h2>
+              <p class="text-body-secondary small mb-1"><i class="bi bi-clock me-1"></i><span id="hero-temps"></span></p>
               <p class="text-body-secondary small mb-4">Prêt à jouer, sans connexion internet.</p>
               <div>
                 <button id="hero-jouer" class="btn btn-success rounded-3 fw-bold">
@@ -80,6 +81,15 @@
           </button>
         </div>
         <div id="message-ajout" class="alert d-none" role="alert"></div>
+        <div id="progression-ajout" class="mb-3 d-none">
+          <div class="d-flex justify-content-between small text-secondary mb-1">
+            <span>Copie et protection du jeu…</span>
+            <span id="progression-texte">0 %</span>
+          </div>
+          <div class="progress" role="progressbar" aria-label="Progression de l'installation" aria-valuemin="0" aria-valuemax="100">
+            <div id="progression-barre" class="progress-bar progress-bar-striped progress-bar-animated bg-success"></div>
+          </div>
+        </div>
         <div id="liste" class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-3"></div>
       </section>
 
@@ -142,10 +152,16 @@
         </div>
         <div class="card-body d-flex flex-column">
           <h6 class="fw-bold nom"></h6>
-          <span class="badge rounded-pill align-self-start mb-3 etat"></span>
-          <button class="btn btn-success rounded-3 mt-auto bouton-jouer">
-            <i class="bi bi-play-fill me-1"></i>Jouer
-          </button>
+          <span class="badge rounded-pill align-self-start mb-2 etat"></span>
+          <p class="text-secondary small mb-3"><i class="bi bi-clock me-1"></i><span class="temps"></span></p>
+          <div class="d-flex gap-2 mt-auto">
+            <button class="btn btn-success rounded-3 flex-grow-1 bouton-jouer">
+              <i class="bi bi-play-fill me-1"></i>Jouer
+            </button>
+            <button class="btn btn-outline-danger rounded-3 bouton-supprimer" title="Supprimer ce jeu">
+              <i class="bi bi-trash-fill"></i>
+            </button>
+          </div>
         </div>
       </div>
     </div>
