@@ -43,10 +43,13 @@ async function lancer(jeu) {
 
 async function afficherJeux() {
   const jeux = await window.api.listerJeux();
+  jeux.sort((a, b) => b.ajoutLe - a.ajoutLe); // du plus récent au plus ancien
+
   const liste = document.getElementById("liste");
+  const accueilListe = document.getElementById("accueil-liste");
   const listeLicence = document.getElementById("licence-liste");
-  const modele = document.getElementById("modele-jeu");
   liste.innerHTML = "";
+  accueilListe.innerHTML = "";
   listeLicence.innerHTML = "";
 
   document.getElementById("vide").classList.toggle("d-none", jeux.length > 0);
@@ -61,19 +64,20 @@ async function afficherJeux() {
 
   if (jeux.length === 0) return;
 
-  // Carte "À la une" = le premier jeu
+  // Carte "À la une" = le jeu le plus récent
   const premier = jeux[0];
   document.getElementById("hero-nom").textContent = premier.nom;
   appliquerEtat(document.getElementById("hero-etat"), premier);
   document.getElementById("hero-jouer").onclick = () => lancer(premier);
 
+  // Accueil, ligne 2 : tous les autres jeux
+  for (const jeu of jeux.slice(1)) {
+    accueilListe.appendChild(creerCarte(jeu));
+  }
+
   for (const jeu of jeux) {
     // Carte de la bibliothèque
-    const carte = modele.content.cloneNode(true);
-    carte.querySelector(".nom").textContent = jeu.nom;
-    appliquerEtat(carte.querySelector(".etat"), jeu);
-    carte.querySelector(".bouton-jouer").addEventListener("click", () => lancer(jeu));
-    liste.appendChild(carte);
+    liste.appendChild(creerCarte(jeu));
 
     // Ligne de l'écran Licence
     const li = document.createElement("li");
@@ -136,5 +140,20 @@ document.getElementById("activer-code").addEventListener("click", async () => {
     afficherJeux();
   }
 });
+
+function creerCarte(jeu) {
+  const carte = document.getElementById("modele-jeu").content.cloneNode(true);
+  carte.querySelector(".nom").textContent = jeu.nom;
+  appliquerEtat(carte.querySelector(".etat"), jeu);
+  carte.querySelector(".bouton-jouer").addEventListener("click", () => lancer(jeu));
+
+  if (jeu.image) {
+    const img = carte.querySelector(".image");
+    img.src = jeu.image;
+    img.classList.remove("d-none");
+    carte.querySelector(".icone").classList.add("d-none");
+  }
+  return carte;
+}
 
 afficherJeux();

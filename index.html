@@ -2,7 +2,7 @@
 <html lang="fr" data-bs-theme="dark">
 <head>
   <meta charset="UTF-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:">
   <title>Appli Jeux</title>
   <link rel="stylesheet" href="node_modules/bootstrap/dist/css/bootstrap.min.css">
   <link rel="stylesheet" href="node_modules/bootstrap-icons/font/bootstrap-icons.min.css">
@@ -65,6 +65,7 @@
             </div>
           </div>
         </div>
+        <div id="accueil-liste" class="row row-cols-1 row-cols-md-3 g-3 mt-1"></div>
       </section>
 
             <!-- Écran : Bibliothèque -->
@@ -127,11 +128,14 @@
   </div>
 
   <!-- Modèle d'une carte de jeu (copié par renderer.js pour chaque jeu) -->
-  <template id="modele-jeu">
+    <template id="modele-jeu">
     <div class="col">
-      <div class="card rounded-4 border-0 bg-body-tertiary h-100 overflow-hidden">
-        <div class="bg-success-subtle text-success d-flex align-items-center justify-content-center py-5">
-          <i class="bi bi-controller display-4"></i>
+      <div class="card rounded-4 border-0 bg-body-tertiary h-100 overflow-hidden shadow">
+        <div class="ratio ratio-16x9 bg-success-subtle text-success">
+          <div class="d-flex align-items-center justify-content-center">
+            <i class="bi bi-controller display-4 icone"></i>
+            <img class="image w-100 h-100 object-fit-cover d-none" alt="">
+          </div>
         </div>
         <div class="card-body d-flex flex-column">
           <h6 class="fw-bold nom"></h6>

@@ -39,14 +39,25 @@ function listerJeux() {
     if (!fs.existsSync(fichier)) continue;
     try {
       const infos = JSON.parse(fs.readFileSync(fichier, "utf8"));
+      const dossierJeu = path.join(racine, nomDossier);
+      let image = null;
+      if (infos.image) {
+        const fichierImage = path.resolve(dossierJeu, infos.image);
+        if (fichierImage.startsWith(dossierJeu + path.sep) && fs.existsSync(fichierImage)) {
+          const ext = path.extname(fichierImage).slice(1).toLowerCase().replace("jpg", "jpeg");
+          image = "data:image/" + ext + ";base64," + fs.readFileSync(fichierImage).toString("base64");
+        }
+      }
       resultat.push({
         id: nomDossier,
         nom: infos.nom,
         exe: infos.exe,
+        image,
+        ajoutLe: fs.statSync(dossierJeu).birthtimeMs,
         licence: statutJeu(nomDossier),
       });
     } catch (e) {
-      console.error("jeu.json invalide dans", nomDossier);
+      console.error("Erreur sur le jeu", nomDossier, ":", e);
     }
   }
   return resultat;
