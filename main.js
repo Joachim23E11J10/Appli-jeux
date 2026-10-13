@@ -31,7 +31,7 @@ ipcMain.handle("jeux:ajouter", async (e) => {
 
 ipcMain.handle("licence:id", () => licence.idPCAffichage());
 ipcMain.handle("licence:activer", (e, code) =>
-  licence.activer(String(code), jeux.listerJeux().map((j) => j.id))
+  licence.activer(String(code), jeux.listerJeux(false).map((j) => j.id))
 );
 
 if (!app.requestSingleInstanceLock()) {

@@ -67,6 +67,9 @@ async function afficherJeux() {
   // Carte "À la une" = le jeu le plus récent
   const premier = jeux[0];
   document.getElementById("hero-nom").textContent = premier.nom;
+  const heroImage = document.getElementById("hero-image");
+  heroImage.classList.toggle("d-none", !premier.image);
+  if (premier.image) heroImage.src = premier.image;
   appliquerEtat(document.getElementById("hero-etat"), premier);
   document.getElementById("hero-jouer").onclick = () => lancer(premier);
 

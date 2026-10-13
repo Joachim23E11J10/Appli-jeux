@@ -30,7 +30,7 @@ function nettoyerTemp() {
 
 // Chaque jeu = un sous-dossier contenant un fichier jeu.json
 // ex: { "nom": "Mon Jeu", "exe": "monjeu.exe" }
-function listerJeux() {
+function listerJeux(avecImages = true) {
   const racine = dossierJeux();
   const resultat = [];
 
@@ -41,7 +41,7 @@ function listerJeux() {
       const infos = JSON.parse(fs.readFileSync(fichier, "utf8"));
       const dossierJeu = path.join(racine, nomDossier);
       let image = null;
-      if (infos.image) {
+      if (avecImages && infos.image) {
         const fichierImage = path.resolve(dossierJeu, infos.image);
         if (fichierImage.startsWith(dossierJeu + path.sep) && fs.existsSync(fichierImage)) {
           const ext = path.extname(fichierImage).slice(1).toLowerCase().replace("jpg", "jpeg");
@@ -64,7 +64,7 @@ function listerJeux() {
 }
 
 async function lancerJeu(id) {
-  const jeu = listerJeux().find((j) => j.id === id);
+  const jeu = listerJeux(false).find((j) => j.id === id);
   if (!jeu) return { ok: false, message: "Jeu introuvable." };
   if (!jeu.licence.valide) return { ok: false, message: "Licence expirée." };
   if (enCours.has(id)) return { ok: false, message: "Ce jeu est déjà en cours de lancement." };

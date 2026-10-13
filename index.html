@@ -40,7 +40,9 @@
         <p id="vide" class="text-secondary d-none">Aucun jeu installé pour le moment.</p>
         <div class="row g-3">
           <div class="col-lg-8">
-            <div id="hero" class="card rounded-4 border-0 bg-success-subtle bg-gradient p-4 h-100 d-none">
+            <div id="hero" class="card rounded-4 border-0 bg-success-subtle bg-gradient p-4 h-100 d-none position-relative overflow-hidden">
+              <img id="hero-image" class="position-absolute top-0 start-0 w-100 h-100 object-fit-cover opacity-25 d-none" alt="">
+              <div class="position-relative">
               <div class="d-flex justify-content-between align-items-center mb-5">
                 <span class="badge rounded-pill text-bg-light"><i class="bi bi-star-fill me-1"></i>À la une</span>
                 <span id="hero-etat" class="badge rounded-pill"></span>
@@ -53,6 +55,7 @@
                 </button>
                 <button class="btn btn-outline-light rounded-3 ms-2" data-ecran="bibliotheque">Tous mes jeux</button>
               </div>
+            </div>
             </div>
           </div>
 
