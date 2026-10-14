@@ -1,3 +1,4 @@
+const os = require("os");         
 const { app, BrowserWindow, ipcMain, dialog } = require("electron");
 const path = require("path");
 const jeux = require("./src/jeux");
@@ -8,6 +9,7 @@ function creerFenetre() {
     width: 1000,
     height: 650,
     autoHideMenuBar: true,
+    icon: path.join(__dirname, "build", "icone.ico"),
     webPreferences: {
       preload: path.join(__dirname, "preload.js"),
       contextIsolation: true,
@@ -17,8 +19,34 @@ function creerFenetre() {
   fenetre.loadFile("index.html");
 }
 
+// Pendant une partie : launcher réduit et à priorité basse. À la fin : retour à la normale
+function modeJeu(fenetre, enPartie) {
+  try {
+    os.setPriority(
+      process.pid,
+      enPartie ? os.constants.priority.PRIORITY_BELOW_NORMAL : os.constants.priority.PRIORITY_NORMAL
+    );
+  } catch (e) {
+    console.error("Priorité inchangée :", e.message);
+  }
+  if (!fenetre || fenetre.isDestroyed()) return;
+  if (enPartie) {
+    fenetre.minimize();
+  } else {
+    fenetre.restore();
+    fenetre.focus();
+  }
+}
+
 ipcMain.handle("jeux:lister", () => jeux.listerJeux());
-ipcMain.handle("jeux:lancer", (e, id) => jeux.lancerJeu(String(id)));
+ipcMain.handle("jeux:lancer", (e, id) => {
+  const fenetre = BrowserWindow.fromWebContents(e.sender);
+  return jeux.lancerJeu(
+    String(id),
+    () => modeJeu(fenetre, true),
+    () => modeJeu(fenetre, false)
+  );
+});
 ipcMain.handle("jeux:supprimer", (e, id) => jeux.supprimerJeu(String(id)));
 ipcMain.handle("jeux:ajouter", async (e) => {
   const fenetre = BrowserWindow.fromWebContents(e.sender);
@@ -47,6 +75,7 @@ if (!app.requestSingleInstanceLock()) {
       f.focus();
     }
   });
+  app.disableHardwareAcceleration(); // le launcher n'utilise plus le GPU
   app.whenReady().then(() => {
     jeux.nettoyerTemp();
     creerFenetre();

@@ -3,7 +3,7 @@ const path = require("path");
 const { spawn } = require("child_process");
 const { dossierDonnees, statutJeu } = require("./licence");
 const { chiffrerDossier, dechiffrerExe, supprimerExe } = require("./chiffrement");
-const { lireTemps, ajouterTemps, supprimerTemps } = require("./temps");
+const { lireTemps, ajouterTemps, supprimerTemps, lireDates, marquerLance } = require("./temps");
 
 const enCours = new Set(); // jeux en cours de lancement ou de partie
 
@@ -35,6 +35,7 @@ function listerJeux(avecImages = true) {
   const racine = dossierJeux();
   const resultat = [];
   const temps = lireTemps();
+  const dates = lireDates();
 
   for (const nomDossier of fs.readdirSync(racine)) {
     const fichier = path.join(racine, nomDossier, "jeu.json");
@@ -57,6 +58,7 @@ function listerJeux(avecImages = true) {
         image,
         ajoutLe: fs.statSync(dossierJeu).birthtimeMs,
         tempsJoue: temps[nomDossier] || 0, // en secondes
+        dernierLancement: dates[nomDossier] || 0,
         licence: statutJeu(nomDossier),
       });
     } catch (e) {
@@ -66,7 +68,7 @@ function listerJeux(avecImages = true) {
   return resultat;
 }
 
-async function lancerJeu(id) {
+async function lancerJeu(id, surDemarrage = () => {}, surFermeture = () => {}) {
   const jeu = listerJeux(false).find((j) => j.id === id);
   if (!jeu) return { ok: false, message: "Jeu introuvable." };
   if (!jeu.licence.valide) return { ok: false, message: "Licence expirée." };
@@ -116,6 +118,8 @@ async function lancerJeu(id) {
     processus.once("spawn", () => {
       dernierPoint = Date.now();
       minuteur = setInterval(enregistrerTemps, 30000);
+      marquerLance(id);
+      surDemarrage();
       resolve({ ok: true });
     });
 
@@ -124,6 +128,7 @@ async function lancerJeu(id) {
       if (dernierPoint) enregistrerTemps();
       supprimerExe(dossier);
       enCours.delete(id);
+      surFermeture();
     });
   });
 }

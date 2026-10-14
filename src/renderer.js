@@ -66,7 +66,9 @@ async function lancer(jeu) {
 
 async function afficherJeux() {
   const jeux = await window.api.listerJeux();
-  jeux.sort((a, b) => b.ajoutLe - a.ajoutLe); // du plus récent au plus ancien
+  // Du plus récent au plus ancien : dernier joué, ou dernier installé s'il est plus récent
+  const dernier = (j) => Math.max(j.ajoutLe, j.dernierLancement);
+  jeux.sort((a, b) => dernier(b) - dernier(a));
 
   const liste = document.getElementById("liste");
   const accueilListe = document.getElementById("accueil-liste");

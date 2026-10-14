@@ -26,11 +26,36 @@ function ajouterTemps(id, secondes) {
   ecrireTemps(temps);
 }
 
-function supprimerTemps(id) {
-  const temps = lireTemps();
-  if (!(id in temps)) return;
-  delete temps[id];
-  ecrireTemps(temps);
+// Date du dernier lancement de chaque jeu : { "NomDuDossier": 1760000000000, ... }
+function fichierDates() {
+  return path.join(dossierDonnees(), "dernier-lancement.json");
 }
 
-module.exports = { lireTemps, ajouterTemps, supprimerTemps };
+function lireDates() {
+  try {
+    return JSON.parse(fs.readFileSync(fichierDates(), "utf8"));
+  } catch {
+    return {};
+  }
+}
+
+function marquerLance(id) {
+  const dates = lireDates();
+  dates[id] = Date.now();
+  fs.writeFileSync(fichierDates(), JSON.stringify(dates, null, 2));
+}
+
+function supprimerTemps(id) {
+  const temps = lireTemps();
+  if (id in temps) {
+    delete temps[id];
+    ecrireTemps(temps);
+  }
+  const dates = lireDates();
+  if (id in dates) {
+    delete dates[id];
+    fs.writeFileSync(fichierDates(), JSON.stringify(dates, null, 2));
+  }
+}
+
+module.exports = { lireTemps, ajouterTemps, supprimerTemps, lireDates, marquerLance };
