@@ -2,3 +2,4 @@ node_modules/
 outils/
 src/secret.js
 dist/
+dist-outils/

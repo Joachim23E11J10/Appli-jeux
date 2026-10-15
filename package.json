@@ -6,7 +6,10 @@
   "main": "main.js",
   "scripts": {
     "start": "electron .",
-    "dist": "electron-builder"
+    "dist": "electron-builder",
+    "outils": "electron outils/main.js",
+    "dist-outils": "electron-builder --config outils/electron-builder.json",
+    "electronDist": "node_modules/electron/dist"
   },
   "license": "ISC",
   "type": "commonjs",
