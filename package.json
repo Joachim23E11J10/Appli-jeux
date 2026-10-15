@@ -2,21 +2,44 @@
   "name": "appli-jeux",
   "version": "1.0.0",
   "description": "Arena 229 - Bibliothèque de jeux",
+  "author": "Joachim",
   "main": "main.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
-    "start": "electron ."
+    "start": "electron .",
+    "dist": "electron-builder"
   },
-  "keywords": [],
-  "author": "",
   "license": "ISC",
   "type": "commonjs",
   "devDependencies": {
-    "electron": "^44.7.0"
+    "electron": "^44.7.0",
+    "electron-builder": "^26.0.0"
   },
   "dependencies": {
     "bootstrap": "^5.3.8",
     "bootstrap-icons": "^1.13.2",
     "node-machine-id": "^1.1.12"
+  },
+  "build": {
+    "appId": "bj.arena229.launcher",
+    "productName": "Arena 229",
+    "directories": { "output": "dist" },
+    "files": [
+      "main.js",
+      "preload.js",
+      "index.html",
+      "src/**/*",
+      "build/icone.ico"
+    ],
+    "win": {
+      "target": "nsis",
+      "icon": "build/icone.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "deleteAppDataOnUninstall": false,
+      "language": "1036"
+    }
   }
 }
